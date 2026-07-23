@@ -1,5 +1,7 @@
 # Company Bankruptcy Prediction with R
 
+You can explore the interactive and executable version of this project on Kaggle by clicking [here](https://www.kaggle.com/code/emanersu/company-bankruptcy-prediction).
+
 ## Overview
 This project aims to predict the bankruptcy of companies using financial data. Identifying early warning signs of financial distress is a critical task in risk management and corporate finance. The model leverages machine learning techniques to accurately classify companies as either "Bankrupted" or "Non-Bankrupted."
 

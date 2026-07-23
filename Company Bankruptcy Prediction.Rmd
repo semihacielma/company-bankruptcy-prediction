@@ -1,0 +1,161 @@
+---
+title: "Company Bankruptcy Prediction"
+output: html_document:
+number_sections: true
+toc: true
+date: "2026-07-23"
+---
+
+```{r setup, include=FALSE}
+```
+
+
+```{r setup, include=FALSE}
+```
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+
+## Including the dataset
+```{r}
+library(tidyverse)
+data <- read.csv("C:/Users/aciel/OneDrive/Desktop/data.csv")
+library(dplyr)
+```
+
+
+
+## Finding the distribution of bankruptcy and non-bankruptcy
+```{r}
+
+sum(data$Bankrupt. == 1)
+sum(data$Bankrupt. == 0)
+
+```
+
+
+
+## Finding the missing values if there are
+```{r}
+any(is.na(data))
+
+```
+
+
+
+
+## Splitting the data as train and test sets
+```{r}
+#install.packages("tidymodels")
+library(tidymodels)
+set.seed(8)
+
+splitdata <- initial_split(data, prop=0.80, strata='Bankrupt.')
+
+traindata <- training(splitdata)
+testdata <- testing(splitdata)
+```
+
+
+
+## Creating recipe with SMOTE(Synthetic Minority Oversampling Technique) 
+```{r}
+
+#install.packages("themis")
+library(themis)
+bankrupt_recipe <- recipe(Bankrupt. ~ ., data = traindata) %>%
+  step_smote(Bankrupt.)
+```
+
+
+
+## Changing 0s and 1s to categories instead of numbers
+```{r}
+traindata$Bankrupt. <- as.factor(traindata$Bankrupt.)
+testdata$Bankrupt. <- as.factor(testdata$Bankrupt.)
+
+
+bankrupt_recipe <- recipe(Bankrupt. ~ ., data = traindata) %>%
+  step_smote(Bankrupt.)
+```
+
+
+
+## Random forest and workflow
+```{r}
+# Random Forest engine
+#install.packages("ranger")
+
+library(tidymodels)
+
+
+rf_model <- rand_forest(trees = 100) %>% 
+  set_engine("ranger") %>% 
+  set_mode("classification")
+
+
+#creating workflow (combining random forest with recipe)
+rf_workflow <- workflow() %>%
+  add_recipe(bankrupt_recipe) %>%
+  add_model(rf_model)
+```
+
+
+
+## training the model with the train set that we have created
+```{r}
+rf_fit <- fit(rf_workflow, data = traindata)
+```
+
+
+
+## run the model on test data, and adding prediction results to data
+```{r}
+prediction_results <- augment(rf_fit, new_data = testdata)
+```
+
+
+
+## benchmarking the real results(truth) and predictions
+```{r}
+conf_mat(prediction_results, truth = Bankrupt., estimate = .pred_class)
+```
+
+
+
+## Accuracy of our model
+```{r}
+accuracy(prediction_results, truth = Bankrupt., estimate = .pred_class)
+```
+### We have 94.72% of accuracy in our model!
+
+
+
+## Sensitivity of Our Model (Detection Rate of the 51 Actual Bankruptcies)
+```{r}
+sens(prediction_results, truth = Bankrupt., estimate = .pred_class, event_level = "second")
+```
+### we have 52.94% bankruptcy detection rate in our model!
+
+
+
+```{r}
+ggplot(data, aes(x = factor(Bankrupt.), fill = factor(Bankrupt.))) +
+  geom_bar(color = "black", alpha = 0.8) +
+  geom_text(stat = "count", 
+            aes(label = paste0(round(100 * after_stat(count) / sum(after_stat(count)), 1), "%")), 
+            vjust = -0.5, fontface = "bold", size = 4) +
+  labs(title = "Bankrupted vs. Non-Bankrupted",
+       x = "Bankruptcy",
+       y = "Number of Companies",
+       fill = "Status") +
+  theme_minimal() +
+  scale_fill_manual(values = c("#2E8B57", "#B22222"), 
+                    labels = c("Non-Bankrupted", "Bankrupted"))
+```
+
